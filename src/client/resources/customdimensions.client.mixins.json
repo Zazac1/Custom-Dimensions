@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "fr.zazac1.customdimensions.mixin.client",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["TitleScreenMixin", "PauseScreenMixin", "MinecraftServerAccessor"],
+  "injectors": {"defaultRequire": 1}
+}

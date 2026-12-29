@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "customdimensions-smoke",
+  "version": "1.0.0",
+  "name": "Custom Dimensions isolated validation",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["fr.zazac1.customdimensions.smoke.ServerSmoke"],
+    "client": ["fr.zazac1.customdimensions.client.FoundationSmoke"]
+  },
+  "depends": {"customdimensions": "*"}
+}

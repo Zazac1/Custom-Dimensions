@@ -1,0 +1,22 @@
+{
+  "master_logo": {
+    "path": "docs/media/logo.png",
+    "size": [
+      4096,
+      4096
+    ],
+    "sha256": "6a362a981f36533d25ea6a7acdb38ed055f836f3e04fadb6d714b89e7933d840"
+  },
+  "master_banner": {
+    "path": "docs/media/banner.png",
+    "size": [
+      4096,
+      1580
+    ],
+    "sha256": "1b2bc9207b6de88106a80a262eb0b7d4e2eb6f079ae9f26e7fa717b1366e8f9a"
+  },
+  "runtime": {
+    "src/main/resources/assets/customdimensions/icon.png": "9f9ada6671990e925a413981a507a70b70f0290b0217cb9e6979d45dcacc477d",
+    "src/main/resources/assets/customdimensions/textures/gui/pause_button.png": "9f9ada6671990e925a413981a507a70b70f0290b0217cb9e6979d45dcacc477d"
+  }
+}

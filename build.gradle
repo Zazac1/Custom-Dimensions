@@ -1,0 +1,123 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.mod_id }
+
+repositories {
+    maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases/' }
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        customdimensions {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    runs {
+        client {
+            runDir = 'run-client'
+            vmArgs '-Xmx4G', '-XX:StackShadowPages=32'
+        }
+        server {
+            runDir = 'run-server'
+            programArgs 'nogui'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    if (project.hasProperty('withModMenu')) {
+        clientRuntimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    }
+}
+
+// Rebuild the starter catalog from Loom's local Minecraft resources on a fresh checkout.
+def catalogPath = 'assets/customdimensions/catalog/worldgen.json'
+if (!file("src/main/resources/${catalogPath}").exists()) {
+    def outputRoot = layout.buildDirectory.dir('generated/dimensionCatalog')
+    def minecraftJar = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${project.minecraft_version}/minecraft-common.jar")
+    def catalogTask = tasks.register('generateDimensionCatalog', Exec) {
+        inputs.file(minecraftJar)
+        inputs.file('tools/build-worldgen-catalog.py')
+        outputs.dir(outputRoot)
+        commandLine providers.gradleProperty('pythonExecutable').getOrElse('python'),
+                'tools/build-worldgen-catalog.py', minecraftJar, outputRoot.get().file(catalogPath).asFile
+    }
+    sourceSets.main.resources.srcDir(catalogTask)
+}
+
+def resourceVersion = project.version.toString()
+processResources {
+    inputs.property 'version', resourceVersion
+    filesMatching('fabric.mod.json') { expand 'version': resourceVersion }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+tasks.named('test') { failOnNoDiscoveredTests = false }
+def licenseName = "LICENSE_${project.mod_id}"
+jar { from('LICENSE') { rename { licenseName } } }
+
+// A separate development mod; neither its classes nor its metadata enter jar/sourcesJar.
+if (project.hasProperty('smokeValidation')) {
+    def interop = project.hasProperty('interopValidation')
+    sourceSets {
+        smoke {
+            compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+            // In interop mode Fabric must load both production mods from the isolated mods directory.
+            if (interop) {
+                runtimeClasspath += sourceSets.client.runtimeClasspath - sourceSets.main.output - sourceSets.client.output
+            } else {
+                runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+            }
+        }
+    }
+    loom {
+        mods {
+            'customdimensions-smoke' { sourceSet sourceSets.smoke }
+        }
+        runs {
+            smokeClient {
+                client()
+                source sourceSets.smoke
+                runDir = providers.gradleProperty('smokeClientRunDir').getOrElse('run-smoke-client')
+                vmArgs '-Xmx4G', '-XX:StackShadowPages=32'
+                if (interop) vmArgs "-Dcustomdimensions.clientArtifacts=${project.hasProperty('withBiomesValidation') ? 'both' : 'dimensions'}"
+                if (project.hasProperty('targetValidation')) vmArgs "-Dcustomdimensions.targetValidation=${project.property('targetValidation')}"
+                if (project.hasProperty('libraryValidation')) vmArgs "-Dcustomdimensions.libraryValidation=${project.property('libraryValidation')}"
+                if (project.hasProperty('homeValidation')) vmArgs "-Dcustomdimensions.homeValidation=${project.property('homeValidation')}"
+                if (project.hasProperty('guideValidation')) vmArgs "-Dcustomdimensions.guideValidation=${project.property('guideValidation')}"
+                if (project.hasProperty('filesValidation')) vmArgs "-Dcustomdimensions.filesValidation=${project.property('filesValidation')}"
+                if (project.hasProperty('quickScreens')) vmArgs '-Dcustomdimensions.quickScreens=true'
+                if (project.hasProperty('editorValidation')) vmArgs '-Dcustomdimensions.editorValidation=true'
+                if (project.hasProperty('tutorialApiValidation')) vmArgs '-Dcustomdimensions.tutorialApiValidation=true'
+                programArgs '--width', '1920', '--height', '1080'
+            }
+            smokeServer {
+                server()
+                source sourceSets.smoke
+                runDir = providers.gradleProperty('smokeServerRunDir').getOrElse('run-smoke-server')
+                if (project.hasProperty('generationValidation') || interop) vmArgs '-Dcustomdimensions.generationValidation=true'
+                if (project.hasProperty('uiDimensionValidation')) vmArgs '-Dcustomdimensions.uiDimensionValidation=true'
+                if (interop) vmArgs '-Dcustomdimensions.interopValidation=true'
+                programArgs 'nogui'
+            }
+        }
+    }
+}

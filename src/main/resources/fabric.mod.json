@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "customdimensions",
+  "version": "${version}",
+  "name": "Custom Dimensions",
+  "description": "Create local dimension projects, edit native biome sources and terrain data, and export Minecraft datapacks. No automatic world changes.",
+  "authors": ["Zazac1"],
+  "license": "MIT",
+  "icon": "assets/customdimensions/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["fr.zazac1.customdimensions.CustomDimensionsMod"],
+    "client": ["fr.zazac1.customdimensions.client.ClientInit"],
+    "modmenu": ["fr.zazac1.customdimensions.client.ModMenuIntegration"]
+  },
+  "mixins": [
+    {"config": "customdimensions.client.mixins.json", "environment": "client"}
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.165.0+26.3"
+  },
+  "suggests": {"modmenu": "*"}
+}
